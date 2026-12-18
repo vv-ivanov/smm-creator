@@ -1,0 +1,113 @@
+name: ai-office
+
+x-app-env: &app-env
+  NODE_ENV: ${NODE_ENV:-development}
+  DATABASE_URL: postgresql://ai_office_app:${APP_DB_PASSWORD:-local-app-password}@db:5432/${POSTGRES_DB:-ai_office}
+  MIGRATION_DATABASE_URL: postgresql://${POSTGRES_USER:-ai_office_migrator}:${POSTGRES_PASSWORD:-local-dev-password}@db:5432/${POSTGRES_DB:-ai_office}
+  APP_DB_USER: ai_office_app
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-development-secret-change-me-32-chars}
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+  APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+  ENCRYPTION_KEY_VERSION: ${ENCRYPTION_KEY_VERSION:-1}
+  ENCRYPTION_KEYS_PREVIOUS: ${ENCRYPTION_KEYS_PREVIOUS:-}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  SMTP_HOST: ${SMTP_HOST:-mailpit}
+  SMTP_PORT: ${SMTP_PORT:-1025}
+  SMTP_FROM: ${SMTP_FROM:-AI Office <dev@localhost>}
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_MODEL: ${OPENROUTER_MODEL:-deepseek/deepseek-v4.1-flash-1214}
+  OPENROUTER_IMAGE_MODEL: ${OPENROUTER_IMAGE_MODEL:-bytedance-seed/seedream-4.5}
+  OPENROUTER_VIDEO_MODEL: ${OPENROUTER_VIDEO_MODEL:-bytedance/seedance-2.0}
+  OPENROUTER_IMAGE_RESERVATION_USD: ${OPENROUTER_IMAGE_RESERVATION_USD:-0.1}
+  OPENROUTER_VIDEO_RESERVATION_USD: ${OPENROUTER_VIDEO_RESERVATION_USD:-0.5}
+  SERPAPI_API_KEY: ${SERPAPI_API_KEY:-}
+  OPENROUTER_APP_NAME: ${OPENROUTER_APP_NAME:-AI Office}
+  INSTAGRAM_MEDIA_KEY: ${INSTAGRAM_MEDIA_KEY:-}
+  INSTAGRAM_MEDIA_ORIGIN: ${INSTAGRAM_MEDIA_ORIGIN:-}
+  TIKTOK_CLIENT_KEY: ${TIKTOK_CLIENT_KEY:-}
+  TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET:-}
+  WORKER_HEARTBEAT_FILE: /tmp/ai-office-worker-heartbeat
+
+services:
+  db:
+    image: postgres:18-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ai_office_migrator}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-password}
+      POSTGRES_DB: ${POSTGRES_DB:-ai_office}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:-local-app-password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/db/roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      <<: *app-env
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_TEST_KEY: ${STRIPE_TEST_KEY:-}
+      AVITO_RATINGS_ENABLED: ${AVITO_RATINGS_ENABLED:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - uploads-data:/app/data/uploads
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "test -f /tmp/ai-office-worker-heartbeat && test $$(( $$(date +%s) - $$(date -r /tmp/ai-office-worker-heartbeat +%s) )) -lt 45",
+        ]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  uploads-data:

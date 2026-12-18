@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  esbuild: true
+  vue-demi: true
+  argon2: true
+
+minimumReleaseAgeExclude:
+  - "@nuxt/ui@4.13.3"
+  - pg-boss@12.42.2

@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.nuxt/
+.output/
+node_modules/
+**/node_modules/
+coverage/
+dist/
+playwright-report/
+test-results/
+.DS_Store

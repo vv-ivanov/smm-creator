@@ -1,0 +1,37 @@
+{
+  "name": "@ai-office/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxi dev --host 0.0.0.0",
+    "build": "nuxi build",
+    "preview": "nuxi preview",
+    "typecheck": "nuxi typecheck",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-office/config": "workspace:*",
+    "@ai-office/contracts": "workspace:*",
+    "@ai-office/core": "workspace:*",
+    "@ai-office/db": "workspace:*",
+    "@nuxt/ui": "4.13.3",
+    "argon2": "0.45.3",
+    "better-auth": "1.7.30",
+    "drizzle-orm": "0.45.4",
+    "nodemailer": "10.6.7",
+    "nuxt": "4.7.1",
+    "pg": "8.23.1",
+    "vue": "3.5.47",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@nuxt/test-utils": "4.5.0",
+    "@types/node": "26.6.12",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "typescript": "6.0.3",
+    "vue-tsc": "3.4.2"
+  }
+}

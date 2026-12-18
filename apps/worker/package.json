@@ -1,0 +1,25 @@
+{
+  "name": "@ai-office/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "migrate": "tsx src/migrate.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ai-office/config": "workspace:*",
+    "@ai-office/contracts": "workspace:*",
+    "@ai-office/core": "workspace:*",
+    "@ai-office/db": "workspace:*",
+    "@ai-office/jobs": "workspace:*",
+    "pg-boss": "12.42.2",
+    "tsx": "4.23.16"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "6.0.3"
+  }
+}
